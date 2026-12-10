@@ -14,6 +14,7 @@
     --card-bg: #ffffff;
     --border-color: #dcdcdc;
     --btn-sub-bg: #e0e3e8;
+    --accent-color: #2196F3;
   }
 
   body.dark-mode {
@@ -23,6 +24,7 @@
     --card-bg: #1e1e1e;
     --border-color: #444444;
     --btn-sub-bg: #333333;
+    --accent-color: #42a5f5;
   }
 
   body {
@@ -68,119 +70,4 @@
   button:active { transform: scale(0.94); }
   button#resetBtn { background-color: #f44336; }
   button#modeBtn { background-color: #2196F3; }
-  button#saveBtn { background-color: #9C27B0; }
-  button#delBtn { background-color: #757575; padding: 6px 10px; font-size: 12px; }
-  button#themeBtn { 
-    background-color: var(--card-bg); 
-    color: var(--text-color); 
-    border: 1px solid var(--border-color);
-    padding: 7px 9px;
-  }
-
-  /* +, - 큼직한 미세 조절 버튼 박스 */
-  .stepper-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .stepper {
-    display: flex;
-    align-items: center;
-    background-color: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 3px 5px;
-    gap: 5px;
-    font-size: 12px;
-    font-weight: bold;
-  }
-  .stepper-label {
-    padding-left: 3px;
-    color: var(--text-color);
-    opacity: 0.85;
-  }
-  .step-btn {
-    background-color: var(--btn-sub-bg);
-    color: var(--text-color);
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    font-size: 18px;
-    font-weight: 900;
-    line-height: 1;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .step-val {
-    min-width: 28px;
-    text-align: center;
-    font-size: 14px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* 텍스트 입력 및 보관함 화면 */
-  #input-area {
-    margin-top: 102px;
-    padding: 0 15px 20px 15px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: calc(100vh - 102px);
-    gap: 10px;
-  }
-
-  #storage-bar {
-    width: 100%;
-    max-width: 800px;
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    background-color: var(--bar-bg);
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--border-color);
-  }
-  select {
-    flex: 1;
-    padding: 7px;
-    border-radius: 6px;
-    background-color: var(--card-bg);
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
-    font-size: 13px;
-  }
-
-  textarea {
-    width: 100%;
-    max-width: 800px;
-    flex: 1;
-    background-color: var(--card-bg);
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 15px;
-    font-size: 16px;
-    line-height: 1.6;
-    resize: none;
-  }
-
-  /* 부드러운 GPU 가속 스크롤 영역 */
-  #prompter-viewport {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100vh;
-    overflow: hidden;
-    cursor: pointer;
-    touch-action: none;
-  }
-
-  #prompter-content {
-    padding: 45vh 8% 70vh 8%;
-    line-height: 1.65;
-    font-size:
+  button#saveBtn { background-color: #9C27
