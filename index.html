@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>나만의 자동 스크롤 프롬프터</title>
 <style>
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   
   :root {
     --bg-color: #ffffff;
@@ -13,6 +13,7 @@
     --bar-bg: #f4f5f7;
     --card-bg: #ffffff;
     --border-color: #dcdcdc;
+    --btn-sub-bg: #e4e6eb;
   }
 
   body.dark-mode {
@@ -21,6 +22,7 @@
     --bar-bg: #1f1f1f;
     --card-bg: #1e1e1e;
     --border-color: #444444;
+    --btn-sub-bg: #333333;
   }
 
   body {
@@ -41,9 +43,9 @@
     width: 100%;
     background-color: var(--bar-bg);
     border-bottom: 1px solid var(--border-color);
-    padding: 10px 10px;
+    padding: 8px 8px;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
     justify-content: center;
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
@@ -60,9 +62,10 @@
     cursor: pointer;
     background-color: #4CAF50;
     color: white;
-    transition: 0.15s;
+    transition: 0.1s;
+    user-select: none;
   }
-  button:active { transform: scale(0.96); }
+  button:active { transform: scale(0.95); }
   button#resetBtn { background-color: #f44336; }
   button#modeBtn { background-color: #2196F3; }
   button#saveBtn { background-color: #9C27B0; }
@@ -74,28 +77,59 @@
     padding: 6px 9px;
   }
 
-  .slider-group {
+  /* +, - 미세 조절 컨트롤 박스 */
+  .stepper-group {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 600;
+    gap: 6px;
   }
-  label { display: flex; align-items: center; gap: 4px; }
-  input[type="range"] { width: 72px; cursor: pointer; }
+  .stepper {
+    display: flex;
+    align-items: center;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 2px 4px;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .stepper-label {
+    padding-left: 4px;
+    color: var(--text-color);
+    opacity: 0.8;
+  }
+  .step-btn {
+    background-color: var(--btn-sub-bg);
+    color: var(--text-color);
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step-val {
+    min-width: 28px;
+    text-align: center;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* 텍스트 입력 및 보관함 화면 */
   #input-area {
-    margin-top: 95px;
+    margin-top: 96px;
     padding: 0 15px 20px 15px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    height: calc(100vh - 95px);
+    height: calc(100vh - 96px);
     gap: 10px;
   }
 
-  /* 보관함 바 */
   #storage-bar {
     width: 100%;
     max-width: 800px;
@@ -131,20 +165,29 @@
     resize: none;
   }
 
-  /* 스크롤 실행 화면 */
-  #prompter-area {
+  /* 부드러운 GPU 가속 스크롤 영역 */
+  #prompter-viewport {
     display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
     height: 100vh;
-    overflow-y: scroll;
-    padding: 45vh 8% 60vh 8%;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  #prompter-content {
+    padding: 45vh 8% 70vh 8%;
     line-height: 1.65;
     font-size: 32px;
     font-weight: 500;
     white-space: pre-wrap;
     word-break: keep-all;
-    cursor: pointer;
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
   }
-  #prompter-area::-webkit-scrollbar { display: none; }
 </style>
 </head>
 <body>
@@ -154,15 +197,20 @@
   <button id="playBtn" onclick="togglePlay()" style="display:none;">▶️ 재생</button>
   <button id="resetBtn" onclick="resetScroll()" style="display:none;">🔄 처음으로</button>
   
-  <div class="slider-group">
-    <label>
-      속도 <input type="range" id="speedRange" min="1" max="10" step="0.5" value="2">
-      <span id="speedVal">2</span>
-    </label>
-    <label>
-      크기 <input type="range" id="sizeRange" min="18" max="70" value="32" oninput="changeSize()">
-      <span id="sizeVal">32</span>
-    </label>
+  <div class="stepper-group">
+    <div class="stepper">
+      <span class="stepper-label">속도</span>
+      <button class="step-btn" onclick="adjustSpeed(-0.1)">−</button>
+      <span class="step-val" id="speedVal">1.5</span>
+      <button class="step-btn" onclick="adjustSpeed(0.1)">+</button>
+    </div>
+
+    <div class="stepper">
+      <span class="stepper-label">크기</span>
+      <button class="step-btn" onclick="adjustSize(-2)">−</button>
+      <span class="step-val" id="sizeVal">32</span>
+      <button class="step-btn" onclick="adjustSize(2)">+</button>
+    </div>
   </div>
 
   <button id="themeBtn" onclick="toggleTheme()" title="배경 색상 변경">🌙</button>
@@ -179,29 +227,77 @@
   <textarea id="scriptInput" placeholder="여기에 글을 붙여넣으세요. 입력하는 내용은 기기에 자동으로 임시 저장되며, 상단 [💾 저장] 버튼으로 여러 개의 글을 보관할 수 있습니다!"></textarea>
 </div>
 
-<div id="prompter-area" onclick="togglePlay()"></div>
+<div id="prompter-viewport">
+  <div id="prompter-content"></div>
+</div>
 
 <script>
   let isPlaying = false;
   let isPrompterMode = false;
-  let scrollInterval;
-  let scrollAccumulator = 0;
+  let currentSpeed = 1.5; // 기본 속도 (1과 2 사이!)
+  let currentSize = 32;   // 기본 글자 크기
+  let currentY = 0;       // 소수점 단위 정밀 스크롤 위치
+  let lastTimestamp = null;
+  let animFrameId = null;
+
+  // 손가락 터치 수동 스크롤 지원용 변수
+  let touchStartY = 0;
+  let touchStartScrollY = 0;
+  let isDragging = false;
 
   const inputArea = document.getElementById('input-area');
-  const prompterArea = document.getElementById('prompter-area');
+  const prompterViewport = document.getElementById('prompter-viewport');
+  const prompterContent = document.getElementById('prompter-content');
   const scriptInput = document.getElementById('scriptInput');
   const modeBtn = document.getElementById('modeBtn');
   const playBtn = document.getElementById('playBtn');
   const resetBtn = document.getElementById('resetBtn');
-  const speedRange = document.getElementById('speedRange');
   const speedVal = document.getElementById('speedVal');
-  const sizeRange = document.getElementById('sizeRange');
   const sizeVal = document.getElementById('sizeVal');
   const savedList = document.getElementById('savedList');
   const themeBtn = document.getElementById('themeBtn');
 
   const STORAGE_KEY = 'prompter_saved_scripts';
   const DRAFT_KEY = 'prompter_current_draft';
+  const SETTINGS_KEY = 'prompter_user_settings';
+
+  // 설정값(속도, 글자크기) 기억하기
+  function saveSettings() {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      speed: currentSpeed,
+      size: currentSize
+    }));
+  }
+
+  function loadSettings() {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    if (saved) {
+      if (saved.speed) currentSpeed = saved.speed;
+      if (saved.size) currentSize = saved.size;
+    }
+    speedVal.innerText = currentSpeed.toFixed(1);
+    sizeVal.innerText = currentSize;
+    prompterContent.style.fontSize = currentSize + 'px';
+  }
+
+  // 속도 미세 조절 (0.1 단위)
+  function adjustSpeed(delta) {
+    currentSpeed = Math.round((currentSpeed + delta) * 10) / 10;
+    if (currentSpeed < 0.2) currentSpeed = 0.2;
+    if (currentSpeed > 10.0) currentSpeed = 10.0;
+    speedVal.innerText = currentSpeed.toFixed(1);
+    saveSettings();
+  }
+
+  // 글자 크기 미세 조절 (2px 단위)
+  function adjustSize(delta) {
+    currentSize += delta;
+    if (currentSize < 16) currentSize = 16;
+    if (currentSize > 80) currentSize = 80;
+    sizeVal.innerText = currentSize;
+    prompterContent.style.fontSize = currentSize + 'px';
+    saveSettings();
+  }
 
   function toggleTheme() {
     document.body.classList.toggle('dark-mode');
@@ -210,6 +306,7 @@
   }
 
   window.onload = () => {
+    loadSettings();
     const draft = localStorage.getItem(DRAFT_KEY);
     if (draft) {
       scriptInput.value = draft;
@@ -274,12 +371,8 @@
     }
   }
 
-  speedRange.oninput = () => { speedVal.innerText = speedRange.value; };
-
-  function changeSize() {
-    const size = sizeRange.value;
-    sizeVal.innerText = size;
-    prompterArea.style.fontSize = size + 'px';
+  function updateTransform() {
+    prompterContent.style.transform = `translate3d(0, ${-currentY}px, 0)`;
   }
 
   function toggleMode() {
@@ -290,17 +383,18 @@
         isPrompterMode = false;
         return;
       }
-      prompterArea.innerText = scriptInput.value;
+      prompterContent.innerText = scriptInput.value;
       inputArea.style.display = 'none';
-      prompterArea.style.display = 'block';
+      prompterViewport.style.display = 'block';
       playBtn.style.display = 'inline-block';
       resetBtn.style.display = 'inline-block';
       modeBtn.innerText = '✏️ 글 수정';
-      prompterArea.scrollTop = 0;
+      currentY = 0;
+      updateTransform();
     } else {
       stopScroll();
       inputArea.style.display = 'flex';
-      prompterArea.style.display = 'none';
+      prompterViewport.style.display = 'none';
       playBtn.style.display = 'none';
       resetBtn.style.display = 'none';
       modeBtn.innerText = '🎬 시작하기';
@@ -315,33 +409,81 @@
     }
   }
 
+  // 60~120fps 초부드러운 서브픽셀 애니메이션 루프
+  function stepScroll(timestamp) {
+    if (!isPlaying) return;
+    if (lastTimestamp !== null) {
+      const deltaTime = (timestamp - lastTimestamp) / 1000; // 초 단위 경과 시간
+      const pixelsPerSecond = currentSpeed * 26; // 1.0일 때 초당 26px 이동
+      currentY += pixelsPerSecond * deltaTime;
+      
+      const maxScroll = Math.max(0, prompterContent.offsetHeight - window.innerHeight * 0.5);
+      if (currentY >= maxScroll) {
+        currentY = maxScroll;
+        updateTransform();
+        stopScroll();
+        return;
+      }
+      updateTransform();
+    }
+    lastTimestamp = timestamp;
+    animFrameId = requestAnimationFrame(stepScroll);
+  }
+
   function startScroll() {
     isPlaying = true;
+    lastTimestamp = null;
     playBtn.innerText = '⏸️ 정지';
     playBtn.style.backgroundColor = '#ff9800';
-    
-    scrollInterval = setInterval(() => {
-      const speed = parseFloat(speedRange.value) * 0.4;
-      scrollAccumulator += speed;
-      if (scrollAccumulator >= 1) {
-        const pixels = Math.floor(scrollAccumulator);
-        prompterArea.scrollTop += pixels;
-        scrollAccumulator -= pixels;
-      }
-    }, 16);
+    animFrameId = requestAnimationFrame(stepScroll);
   }
 
   function stopScroll() {
     isPlaying = false;
     playBtn.innerText = '▶️ 재생';
     playBtn.style.backgroundColor = '#4CAF50';
-    clearInterval(scrollInterval);
+    if (animFrameId) cancelAnimationFrame(animFrameId);
   }
 
   function resetScroll() {
     stopScroll();
-    prompterArea.scrollTop = 0;
+    currentY = 0;
+    updateTransform();
   }
+
+  // 터치 탭(일시정지/재생) + 손가락 드래그(위아래 수동 위치 조절) 지원
+  prompterViewport.addEventListener('touchstart', (e) => {
+    touchStartY = e.touches[0].clientY;
+    touchStartScrollY = currentY;
+    isDragging = false;
+  }, { passive: true });
+
+  prompterViewport.addEventListener('touchmove', (e) => {
+    const deltaY = touchStartY - e.touches[0].clientY;
+    if (Math.abs(deltaY) > 6) {
+      isDragging = true;
+      currentY = Math.max(0, touchStartScrollY + deltaY);
+      updateTransform();
+    }
+  }, { passive: true });
+
+  prompterViewport.addEventListener('touchend', () => {
+    if (!isDragging) {
+      togglePlay();
+    }
+  });
+
+  // PC 마우스 클릭 & 휠 지원
+  prompterViewport.addEventListener('click', (e) => {
+    if (e.pointerType === 'mouse' || !('ontouchstart' in window)) {
+      togglePlay();
+    }
+  });
+
+  prompterViewport.addEventListener('wheel', (e) => {
+    currentY = Math.max(0, currentY + e.deltaY * 0.5);
+    updateTransform();
+  }, { passive: true });
 
   document.addEventListener('keydown', (e) => {
     if (isPrompterMode && e.code === 'Space') {
