@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>나만의 자동 스크롤 프롬프터</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #121212;
+    color: #ffffff;
+    font-family: 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+  }
+
+  /* 상단 컨트롤 바 */
+  #controls {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background-color: #1f1f1f;
+    padding: 10px 12px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    z-index: 100;
+    flex-wrap: wrap;
+  }
+
+  button {
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background-color: #4CAF50;
+    color: white;
+    transition: 0.15s;
+  }
+  button:active { transform: scale(0.96); }
+  button#resetBtn { background-color: #f44336; }
+  button#modeBtn { background-color: #2196F3; }
+  button#saveBtn { background-color: #9C27B0; }
+  button#delBtn { background-color: #555555; padding: 6px 10px; font-size: 12px; }
+
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  label { display: flex; align-items: center; gap: 4px; }
+  input[type="range"] { width: 80px; cursor: pointer; }
+
+  /* 텍스트 입력 및 보관함 화면 */
+  #input-area {
+    margin-top: 95px;
+    padding: 0 15px 20px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: calc(100vh - 95px);
+    gap: 10px;
+  }
+
+  /* 보관함 바 */
+  #storage-bar {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    background-color: #1e1e1e;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #333;
+  }
+  select {
+    flex: 1;
+    padding: 7px;
+    border-radius: 6px;
+    background-color: #2c2c2c;
+    color: white;
+    border: 1px solid #444;
+    font-size: 13px;
+  }
+
+  textarea {
+    width: 100%;
+    max-width: 800px;
+    flex: 1;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    border: 1px solid #444;
+    border-radius: 8px;
+    padding: 15px;
+    font-size: 16px;
+    line-height: 1.6;
+    resize: none;
+  }
+
+  /* 스크롤 실행 화면 */
+  #prompter-area {
+    display: none;
+    height: 100vh;
+    overflow-y: scroll;
+    padding: 45vh 8% 60vh 8%;
+    line-height: 1.6;
+    font-size: 32px;
+    white-space: pre-wrap;
+    word-break: keep-all;
+    cursor: pointer;
+  }
+  #prompter-area::-webkit-scrollbar { display: none; }
+
+  /* 중앙 시선 가이드 라인 */
+  #guide-line {
+    display: none;
+    position: fixed;
+    top: 43%;
+    left: 5%;
+    width: 90%;
+    height: 54px;
+    border-top: 2px dashed rgba(255, 235, 59, 0.45);
+    border-bottom: 2px dashed rgba(255, 235, 59, 0.45);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="controls">
+  <button id="modeBtn" onclick="toggleMode()">🎬 시작하기</button>
+  <button id="playBtn" onclick="togglePlay()" style="display:none;">▶️ 재생</button>
+  <button id="resetBtn" onclick="resetScroll()" style="display:none;">🔄 처음으로</button>
+  
+  <div class="slider-group">
+    <label>
+      속도 <input type="range" id="speedRange" min="1" max="10" step="0.5" value="2">
+      <span id="speedVal">2</span>
+    </label>
+    <label>
+      크기 <input type="range" id="sizeRange" min="18" max="70" value="32" oninput="changeSize()">
+      <span id="sizeVal">32</span>
+    </label>
+  </div>
+</div>
+
+<div id="input-area">
+  <div id="storage-bar">
+    <select id="savedList" onchange="loadSelectedScript()">
+      <option value="">📂 저장된 글 목록 선택...</option>
+    </select>
+    <button id="saveBtn" onclick="saveNewScript()">💾 저장</button>
+    <button id="delBtn" onclick="deleteSelectedScript()">🗑️ 삭제</button>
+  </div>
+  <textarea id="scriptInput" placeholder="여기에 글을 붙여넣으세요. 입력하는 내용은 기기에 자동으로 임시 저장되며, 상단 [💾 저장] 버튼으로 여러 개의 글을 보관할 수 있습니다!"></textarea>
+</div>
+
+<div id="prompter-area" onclick="togglePlay()"></div>
+<div id="guide-line"></div>
+
+<script>
+  let isPlaying = false;
+  let isPrompterMode = false;
+  let scrollInterval;
+  let scrollAccumulator = 0;
+
+  const inputArea = document.getElementById('input-area');
+  const prompterArea = document.getElementById('prompter-area');
+  const scriptInput = document.getElementById('scriptInput');
+  const modeBtn = document.getElementById('modeBtn');
+  const playBtn = document.getElementById('playBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const guideLine = document.getElementById('guide-line');
+  const speedRange = document.getElementById('speedRange');
+  const speedVal = document.getElementById('speedVal');
+  const sizeRange = document.getElementById('sizeRange');
+  const sizeVal = document.getElementById('sizeVal');
+  const savedList = document.getElementById('savedList');
+
+  const STORAGE_KEY = 'prompter_saved_scripts';
+  const DRAFT_KEY = 'prompter_current_draft';
+
+  // 앱 실행 시 마지막 임시저장 글과 목록 불러오기
+  window.onload = () => {
+    const draft = localStorage.getItem(DRAFT_KEY);
+    if (draft) {
+      scriptInput.value = draft;
+    }
+    refreshSavedList();
+  };
+
+  // 입력할 때마다 자동 임시 저장
+  scriptInput.addEventListener('input', () => {
+    localStorage.setItem(DRAFT_KEY, scriptInput.value);
+  });
+
+  // 저장된 목록 갱신
+  function refreshSavedList() {
+    const scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    savedList.innerHTML = '<option value="">📂 저장된 글 목록 (' + Object.keys(scripts).length + '개)</option>';
+    for (const title of Object.keys(scripts)) {
+      const option = document.createElement('option');
+      option.value = title;
+      option.innerText = title;
+      savedList.appendChild(option);
+    }
+  }
+
+  // 새 글 저장하기
+  function saveNewScript() {
+    const text = scriptInput.value.trim();
+    if (!text) {
+      alert('저장할 글을 먼저 입력해주세요!');
+      return;
+    }
+    const defaultTitle = text.slice(0, 15).replace(/\n/g, ' ') + (text.length > 15 ? '...' : '');
+    const title = prompt('저장할 글의 제목을 입력하세요:', defaultTitle);
+    if (!title) return;
+
+    const scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    scripts[title] = scriptInput.value;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(scripts));
+    refreshSavedList();
+    savedList.value = title;
+    alert('[' + title + '] 저장 완료! 🎉');
+  }
+
+  // 목록에서 글 불러오기
+  function loadSelectedScript() {
+    const title = savedList.value;
+    if (!title) return;
+    const scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if (scripts[title]) {
+      scriptInput.value = scripts[title];
+      localStorage.setItem(DRAFT_KEY, scriptInput.value);
+    }
+  }
+
+  // 선택한 글 삭제하기
+  function deleteSelectedScript() {
+    const title = savedList.value;
+    if (!title) {
+      alert('삭제할 글을 목록에서 먼저 선택해주세요.');
+      return;
+    }
+    if (confirm('[' + title + '] 글을 정말 삭제할까요?')) {
+      const scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      delete scripts[title];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(scripts));
+      refreshSavedList();
+    }
+  }
+
+  speedRange.oninput = () => { speedVal.innerText = speedRange.value; };
+
+  function changeSize() {
+    const size = sizeRange.value;
+    sizeVal.innerText = size;
+    prompterArea.style.fontSize = size + 'px';
+  }
+
+  function toggleMode() {
+    isPrompterMode = !isPrompterMode;
+    if (isPrompterMode) {
+      if (!scriptInput.value.trim()) {
+        alert("먼저 글을 입력해주세요!");
+        isPrompterMode = false;
+        return;
+      }
+      prompterArea.innerText = scriptInput.value;
+      inputArea.style.display = 'none';
+      prompterArea.style.display = 'block';
+      guideLine.style.display = 'block';
+      playBtn.style.display = 'inline-block';
+      resetBtn.style.display = 'inline-block';
+      modeBtn.innerText = '✏️ 글 수정';
+      prompterArea.scrollTop = 0;
+    } else {
+      stopScroll();
+      inputArea.style.display = 'flex';
+      prompterArea.style.display = 'none';
+      guideLine.style.display = 'none';
+      playBtn.style.display = 'none';
+      resetBtn.style.display = 'none';
+      modeBtn.innerText = '🎬 시작하기';
+    }
+  }
+
+  function togglePlay() {
+    if (isPlaying) {
+      stopScroll();
+    } else {
+      startScroll();
+    }
+  }
+
+  function startScroll() {
+    isPlaying = true;
+    playBtn.innerText = '⏸️ 정지';
+    playBtn.style.backgroundColor = '#ff9800';
+    
+    scrollInterval = setInterval(() => {
+      const speed = parseFloat(speedRange.value) * 0.4;
+      scrollAccumulator += speed;
+      if (scrollAccumulator >= 1) {
+        const pixels = Math.floor(scrollAccumulator);
+        prompterArea.scrollTop += pixels;
+        scrollAccumulator -= pixels;
+      }
+    }, 16);
+  }
+
+  function stopScroll() {
+    isPlaying = false;
+    playBtn.innerText = '▶️ 재생';
+    playBtn.style.backgroundColor = '#4CAF50';
+    clearInterval(scrollInterval);
+  }
+
+  function resetScroll() {
+    stopScroll();
+    prompterArea.scrollTop = 0;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (isPrompterMode && e.code === 'Space') {
+      e.preventDefault();
+      togglePlay();
+    }
+  });
+</script>
+
+</body>
+</html>
