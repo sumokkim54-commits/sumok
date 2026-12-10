@@ -6,7 +6,7 @@
 <title>나만의 자동 스크롤 프롬프터</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  
+
   :root {
     --bg-color: #ffffff;
     --text-color: #111111;
@@ -37,7 +37,6 @@
     transition: background-color 0.2s, color 0.2s;
   }
 
-  /* 상단 컨트롤 바 */
   #controls {
     position: fixed;
     top: 0;
@@ -70,4 +69,119 @@
   button:active { transform: scale(0.94); }
   button#resetBtn { background-color: #f44336; }
   button#modeBtn { background-color: #2196F3; }
-  button#saveBtn { background-color: #9C27
+  button#saveBtn { background-color: #9C27B0; }
+  button#delBtn { background-color: #757575; padding: 6px 10px; font-size: 12px; }
+  button#themeBtn {
+    background-color: var(--card-bg);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    padding: 7px 9px;
+  }
+
+  .stepper-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 3px 5px;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .stepper-label {
+    padding-left: 3px;
+    color: var(--text-color);
+    opacity: 0.85;
+  }
+  .step-btn {
+    background-color: var(--btn-sub-bg);
+    color: var(--text-color);
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step-val {
+    min-width: 28px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #position-bar {
+    display: none;
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 92%;
+    max-width: 640px;
+    background-color: var(--bar-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 10px 14px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.14);
+    z-index: 110;
+    align-items: center;
+    gap: 10px;
+  }
+  .pos-label {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0.85;
+  }
+  #posSlider {
+    flex: 1;
+    height: 24px;
+    accent-color: var(--accent-color);
+    cursor: pointer;
+    margin: 0;
+  }
+  #posPercent {
+    min-width: 40px;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #input-area {
+    margin-top: 102px;
+    padding: 0 15px 20px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: calc(100vh - 102px);
+    gap: 10px;
+  }
+
+  #storage-bar {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    background-color: var(--bar-bg);
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+  }
+  select {
+    flex: 1;
+    padding: 7px;
+    border-radius: 6px;
+    background-color: var(--card
