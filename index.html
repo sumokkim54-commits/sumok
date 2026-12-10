@@ -13,7 +13,7 @@
     --bar-bg: #f4f5f7;
     --card-bg: #ffffff;
     --border-color: #dcdcdc;
-    --btn-sub-bg: #e4e6eb;
+    --btn-sub-bg: #e0e3e8;
   }
 
   body.dark-mode {
@@ -43,7 +43,7 @@
     width: 100%;
     background-color: var(--bar-bg);
     border-bottom: 1px solid var(--border-color);
-    padding: 8px 8px;
+    padding: 8px 6px;
     display: flex;
     gap: 6px;
     align-items: center;
@@ -54,7 +54,7 @@
   }
 
   button {
-    padding: 7px 11px;
+    padding: 8px 11px;
     font-size: 13px;
     font-weight: bold;
     border: none;
@@ -65,7 +65,7 @@
     transition: 0.1s;
     user-select: none;
   }
-  button:active { transform: scale(0.95); }
+  button:active { transform: scale(0.94); }
   button#resetBtn { background-color: #f44336; }
   button#modeBtn { background-color: #2196F3; }
   button#saveBtn { background-color: #9C27B0; }
@@ -74,10 +74,10 @@
     background-color: var(--card-bg); 
     color: var(--text-color); 
     border: 1px solid var(--border-color);
-    padding: 6px 9px;
+    padding: 7px 9px;
   }
 
-  /* +, - 미세 조절 컨트롤 박스 */
+  /* +, - 큼직한 미세 조절 버튼 박스 */
   .stepper-group {
     display: flex;
     align-items: center;
@@ -88,26 +88,27 @@
     align-items: center;
     background-color: var(--card-bg);
     border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 2px 4px;
-    gap: 4px;
+    border-radius: 8px;
+    padding: 3px 5px;
+    gap: 5px;
     font-size: 12px;
     font-weight: bold;
   }
   .stepper-label {
-    padding-left: 4px;
+    padding-left: 3px;
     color: var(--text-color);
-    opacity: 0.8;
+    opacity: 0.85;
   }
   .step-btn {
     background-color: var(--btn-sub-bg);
     color: var(--text-color);
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     padding: 0;
-    font-size: 16px;
+    font-size: 18px;
+    font-weight: 900;
     line-height: 1;
-    border-radius: 4px;
+    border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -115,18 +116,19 @@
   .step-val {
     min-width: 28px;
     text-align: center;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
 
   /* 텍스트 입력 및 보관함 화면 */
   #input-area {
-    margin-top: 96px;
+    margin-top: 102px;
     padding: 0 15px 20px 15px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    height: calc(100vh - 96px);
+    height: calc(100vh - 102px);
     gap: 10px;
   }
 
@@ -181,317 +183,4 @@
   #prompter-content {
     padding: 45vh 8% 70vh 8%;
     line-height: 1.65;
-    font-size: 32px;
-    font-weight: 500;
-    white-space: pre-wrap;
-    word-break: keep-all;
-    will-change: transform;
-    transform: translate3d(0, 0, 0);
-  }
-</style>
-</head>
-<body>
-
-<div id="controls">
-  <button id="modeBtn" onclick="toggleMode()">🎬 시작하기</button>
-  <button id="playBtn" onclick="togglePlay()" style="display:none;">▶️ 재생</button>
-  <button id="resetBtn" onclick="resetScroll()" style="display:none;">🔄 처음으로</button>
-  
-  <div class="stepper-group">
-    <div class="stepper">
-      <span class="stepper-label">속도</span>
-      <button class="step-btn" onclick="adjustSpeed(-0.1)">−</button>
-      <span class="step-val" id="speedVal">1.5</span>
-      <button class="step-btn" onclick="adjustSpeed(0.1)">+</button>
-    </div>
-
-    <div class="stepper">
-      <span class="stepper-label">크기</span>
-      <button class="step-btn" onclick="adjustSize(-2)">−</button>
-      <span class="step-val" id="sizeVal">32</span>
-      <button class="step-btn" onclick="adjustSize(2)">+</button>
-    </div>
-  </div>
-
-  <button id="themeBtn" onclick="toggleTheme()" title="배경 색상 변경">🌙</button>
-</div>
-
-<div id="input-area">
-  <div id="storage-bar">
-    <select id="savedList" onchange="loadSelectedScript()">
-      <option value="">📂 저장된 글 목록 선택...</option>
-    </select>
-    <button id="saveBtn" onclick="saveNewScript()">💾 저장</button>
-    <button id="delBtn" onclick="deleteSelectedScript()">🗑️ 삭제</button>
-  </div>
-  <textarea id="scriptInput" placeholder="여기에 글을 붙여넣으세요. 입력하는 내용은 기기에 자동으로 임시 저장되며, 상단 [💾 저장] 버튼으로 여러 개의 글을 보관할 수 있습니다!"></textarea>
-</div>
-
-<div id="prompter-viewport">
-  <div id="prompter-content"></div>
-</div>
-
-<script>
-  let isPlaying = false;
-  let isPrompterMode = false;
-  let currentSpeed = 1.5; // 기본 속도 (1과 2 사이!)
-  let currentSize = 32;   // 기본 글자 크기
-  let currentY = 0;       // 소수점 단위 정밀 스크롤 위치
-  let lastTimestamp = null;
-  let animFrameId = null;
-
-  // 손가락 터치 수동 스크롤 지원용 변수
-  let touchStartY = 0;
-  let touchStartScrollY = 0;
-  let isDragging = false;
-
-  const inputArea = document.getElementById('input-area');
-  const prompterViewport = document.getElementById('prompter-viewport');
-  const prompterContent = document.getElementById('prompter-content');
-  const scriptInput = document.getElementById('scriptInput');
-  const modeBtn = document.getElementById('modeBtn');
-  const playBtn = document.getElementById('playBtn');
-  const resetBtn = document.getElementById('resetBtn');
-  const speedVal = document.getElementById('speedVal');
-  const sizeVal = document.getElementById('sizeVal');
-  const savedList = document.getElementById('savedList');
-  const themeBtn = document.getElementById('themeBtn');
-
-  const STORAGE_KEY = 'prompter_saved_scripts';
-  const DRAFT_KEY = 'prompter_current_draft';
-  const SETTINGS_KEY = 'prompter_user_settings';
-
-  // 설정값(속도, 글자크기) 기억하기
-  function saveSettings() {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      speed: currentSpeed,
-      size: currentSize
-    }));
-  }
-
-  function loadSettings() {
-    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
-    if (saved) {
-      if (saved.speed) currentSpeed = saved.speed;
-      if (saved.size) currentSize = saved.size;
-    }
-    speedVal.innerText = currentSpeed.toFixed(1);
-    sizeVal.innerText = currentSize;
-    prompterContent.style.fontSize = currentSize + 'px';
-  }
-
-  // 속도 미세 조절 (0.1 단위)
-  function adjustSpeed(delta) {
-    currentSpeed = Math.round((currentSpeed + delta) * 10) / 10;
-    if (currentSpeed < 0.2) currentSpeed = 0.2;
-    if (currentSpeed > 10.0) currentSpeed = 10.0;
-    speedVal.innerText = currentSpeed.toFixed(1);
-    saveSettings();
-  }
-
-  // 글자 크기 미세 조절 (2px 단위)
-  function adjustSize(delta) {
-    currentSize += delta;
-    if (currentSize < 16) currentSize = 16;
-    if (currentSize > 80) currentSize = 80;
-    sizeVal.innerText = currentSize;
-    prompterContent.style.fontSize = currentSize + 'px';
-    saveSettings();
-  }
-
-  function toggleTheme() {
-    document.body.classList.toggle('dark-mode');
-    const isDark = document.body.classList.contains('dark-mode');
-    themeBtn.innerText = isDark ? '☀️' : '🌙';
-  }
-
-  window.onload = () => {
-    loadSettings();
-    const draft = localStorage.getItem(DRAFT_KEY);
-    if (draft) {
-      scriptInput.value = draft;
-    }
-    refreshSavedList();
-  };
-
-  scriptInput.addEventListener('input', () => {
-    localStorage.setItem(DRAFT_KEY, scriptInput.value);
-  });
-
-  function refreshSavedList() {
-    const scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    savedList.innerHTML = '<option value="">📂 저장된 글 목록 (' + Object.keys(scripts).length + '개)</option>';
-    for (const title of Object.keys(scripts)) {
-      const option = document.createElement('option');
-      option.value = title;
-      option.innerText = title;
-      savedList.appendChild(option);
-    }
-  }
-
-  function saveNewScript() {
-    const text = scriptInput.value.trim();
-    if (!text) {
-      alert('저장할 글을 먼저 입력해주세요!');
-      return;
-    }
-    const defaultTitle = text.slice(0, 15).replace(/\n/g, ' ') + (text.length > 15 ? '...' : '');
-    const title = prompt('저장할 글의 제목을 입력하세요:', defaultTitle);
-    if (!title) return;
-
-    const scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    scripts[title] = scriptInput.value;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(scripts));
-    refreshSavedList();
-    savedList.value = title;
-    alert('[' + title + '] 저장 완료! 🎉');
-  }
-
-  function loadSelectedScript() {
-    const title = savedList.value;
-    if (!title) return;
-    const scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    if (scripts[title]) {
-      scriptInput.value = scripts[title];
-      localStorage.setItem(DRAFT_KEY, scriptInput.value);
-    }
-  }
-
-  function deleteSelectedScript() {
-    const title = savedList.value;
-    if (!title) {
-      alert('삭제할 글을 목록에서 먼저 선택해주세요.');
-      return;
-    }
-    if (confirm('[' + title + '] 글을 정말 삭제할까요?')) {
-      const scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      delete scripts[title];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(scripts));
-      refreshSavedList();
-    }
-  }
-
-  function updateTransform() {
-    prompterContent.style.transform = `translate3d(0, ${-currentY}px, 0)`;
-  }
-
-  function toggleMode() {
-    isPrompterMode = !isPrompterMode;
-    if (isPrompterMode) {
-      if (!scriptInput.value.trim()) {
-        alert("먼저 글을 입력해주세요!");
-        isPrompterMode = false;
-        return;
-      }
-      prompterContent.innerText = scriptInput.value;
-      inputArea.style.display = 'none';
-      prompterViewport.style.display = 'block';
-      playBtn.style.display = 'inline-block';
-      resetBtn.style.display = 'inline-block';
-      modeBtn.innerText = '✏️ 글 수정';
-      currentY = 0;
-      updateTransform();
-    } else {
-      stopScroll();
-      inputArea.style.display = 'flex';
-      prompterViewport.style.display = 'none';
-      playBtn.style.display = 'none';
-      resetBtn.style.display = 'none';
-      modeBtn.innerText = '🎬 시작하기';
-    }
-  }
-
-  function togglePlay() {
-    if (isPlaying) {
-      stopScroll();
-    } else {
-      startScroll();
-    }
-  }
-
-  // 60~120fps 초부드러운 서브픽셀 애니메이션 루프
-  function stepScroll(timestamp) {
-    if (!isPlaying) return;
-    if (lastTimestamp !== null) {
-      const deltaTime = (timestamp - lastTimestamp) / 1000; // 초 단위 경과 시간
-      const pixelsPerSecond = currentSpeed * 26; // 1.0일 때 초당 26px 이동
-      currentY += pixelsPerSecond * deltaTime;
-      
-      const maxScroll = Math.max(0, prompterContent.offsetHeight - window.innerHeight * 0.5);
-      if (currentY >= maxScroll) {
-        currentY = maxScroll;
-        updateTransform();
-        stopScroll();
-        return;
-      }
-      updateTransform();
-    }
-    lastTimestamp = timestamp;
-    animFrameId = requestAnimationFrame(stepScroll);
-  }
-
-  function startScroll() {
-    isPlaying = true;
-    lastTimestamp = null;
-    playBtn.innerText = '⏸️ 정지';
-    playBtn.style.backgroundColor = '#ff9800';
-    animFrameId = requestAnimationFrame(stepScroll);
-  }
-
-  function stopScroll() {
-    isPlaying = false;
-    playBtn.innerText = '▶️ 재생';
-    playBtn.style.backgroundColor = '#4CAF50';
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-  }
-
-  function resetScroll() {
-    stopScroll();
-    currentY = 0;
-    updateTransform();
-  }
-
-  // 터치 탭(일시정지/재생) + 손가락 드래그(위아래 수동 위치 조절) 지원
-  prompterViewport.addEventListener('touchstart', (e) => {
-    touchStartY = e.touches[0].clientY;
-    touchStartScrollY = currentY;
-    isDragging = false;
-  }, { passive: true });
-
-  prompterViewport.addEventListener('touchmove', (e) => {
-    const deltaY = touchStartY - e.touches[0].clientY;
-    if (Math.abs(deltaY) > 6) {
-      isDragging = true;
-      currentY = Math.max(0, touchStartScrollY + deltaY);
-      updateTransform();
-    }
-  }, { passive: true });
-
-  prompterViewport.addEventListener('touchend', () => {
-    if (!isDragging) {
-      togglePlay();
-    }
-  });
-
-  // PC 마우스 클릭 & 휠 지원
-  prompterViewport.addEventListener('click', (e) => {
-    if (e.pointerType === 'mouse' || !('ontouchstart' in window)) {
-      togglePlay();
-    }
-  });
-
-  prompterViewport.addEventListener('wheel', (e) => {
-    currentY = Math.max(0, currentY + e.deltaY * 0.5);
-    updateTransform();
-  }, { passive: true });
-
-  document.addEventListener('keydown', (e) => {
-    if (isPrompterMode && e.code === 'Space') {
-      e.preventDefault();
-      togglePlay();
-    }
-  });
-</script>
-
-</body>
-</html>
+    font-size:
